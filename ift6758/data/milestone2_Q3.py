@@ -49,19 +49,21 @@ def save_plot(title, xlabel, ylabel, file_name):
     plt.ylabel(ylabel)
     plt.legend()
     plt.grid(alpha=0.4)
-    plt.savefig( Path("ift6758/plots")/ file_name)
+    plt.savefig(Path("figures/milestone2") / file_name)
 
 
 def plot_cumulative(y, goal_probs):
     plt.figure()
+    plt.xlim(100, 0)
     for name, p in goal_probs.items():
         sorted = y.values[np.argsort(p)[::-1]]
         cum = np.cumsum(sorted) /sorted.sum() * 100
         plt.plot(np.linspace(100, 0, len(sorted)), cum, label=name)
-    save_plot("Cumulative(goals/percentile)", "Shot percentile","Cumulative percentile", "q3_cumulative_goals.png")
+    save_plot("Cumulative(goals/percentile)", "Shot percentile","Cumulative percentage of goals", "q3_cumulative_goals.png")
 
 def plot_goalrate(y, goal_probs):
     plt.figure()
+    plt.xlim(100, 0)
     for name, p in goal_probs.items():
         sorted = y.values[np.argsort(p)[::-1]]
         rates = []
@@ -86,6 +88,10 @@ def plot_roc(y, goal_probs):
 
 
 def main():
+
+    Path("figures/milestone2").mkdir(parents=True, exist_ok=True)
+    Path("models/milestone2").mkdir(parents=True, exist_ok=True)
+
     models = {"distance": ["distance"],
               "angle": ["angle_abs"],
               "distance_angle": ["distance", "angle_abs"]
@@ -94,11 +100,32 @@ def main():
     train, val = load_data()
     goal_probs = {}
     for name, features in models.items():
+
+        run = wandb.init(entity="IFT6758-2026-B07", project="milestone2_Question3", name=f"q3-reg-{name}",
+                         config={"model": "LogisticRegression (default)", "features": features},
+                         tags=["milestone2_q3", "baseline"])
+
         clf = train_model(train, features)
         goal_probs[name] = goal_prob(clf, val, features)
-        joblib.dump(clf, Path("ift6758/plots") / f"logistic_regression_{name}.joblib")
         pred = goal_probs[name] >= 0.5
-        print(name, "accuracy:", round(accuracy_score(val["is_goal"], pred), 3))
+        accuracy = accuracy_score(val["is_goal"], pred)
+        auc = roc_auc_score(val["is_goal"], goal_probs[name])
+        print(name, "accuracy:", round(accuracy, 3), "AUC:", round(auc, 3))
+        run.log({"validation_accuracy": accuracy, "validation_auc": auc})
+
+        
+        model_path = Path("models/milestone2") / f"logistic_regression_{name}.joblib"
+        joblib.dump(clf, model_path)
+        artifact = wandb.Artifact(f"logistic_regression_{name}", type="model")
+        artifact.add_file(str(model_path))
+        run.log_artifact(artifact)
+        run.link_artifact(artifact, "wandb-registry-model/q3-logistic-regression", aliases=[name])
+        run.finish()
+    print("Accuracy(no goal):", round(1 - val["is_goal"].mean(),3))
+
+    
+    
+
 
     goal_probs["random"] = random_baseline(len(val))
     plot_roc(val["is_goal"], goal_probs)
@@ -106,5 +133,12 @@ def main():
     plot_cumulative(val["is_goal"], goal_probs)
     plot_reliability(val["is_goal"], goal_probs)
 
+    api = wandb.Api()
+    for name, features in models.items():
+        version = api.artifact(f"wandb-registry-model/q3-logistic-regression:{name}")
+        version.tags = ["milestone2_q3", "logistic-regression"] + features
+        version.save()
+
 if __name__ == "__main__":
     main()
+    

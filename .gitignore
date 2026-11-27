@@ -140,3 +140,6 @@ dmypy.json
 
 # Ruff
 .ruff_cache/
+
+ift6758/data/processed/
+*.joblib
