@@ -1,15 +1,13 @@
-"""
-Étape 2 - Question 4 : Ingénierie des caractéristiques II
 
-On relit les JSON avec TOUS les événements (pas seulement les tirs) pour
-trouver le vrai événement précédent, puis on garde les tirs et les buts et
-on les fusionne avec le tableau de la question 2 sur (game_id, event_id).
-"""
+# Étape 2 - Question 4 : Ingénierie des caractéristiques II
+
+# On relit les JSON avec TOUS les événements (pas seulement les tirs) pour trouver le vrai 
+# événement précédent, puis on garde les tirs et les buts et on les fusionne avec le tableau 
+# de la question 2 sur (game_id, event_id).
 
 import json
 import sys
 from pathlib import Path
-
 import numpy as np
 import pandas as pd
 
@@ -21,17 +19,16 @@ SHOT_TYPES = ["shot-on-goal", "goal"]
 # Si la période ou le temps est manquant, elle retourne NaN.
 # Les autres caractéristiques sont déjà connues : x, y, distance, angle, shot_type, etc. 
 def get_game_seconds(period, time):
-    """Secondes depuis le début du match (chaque période dure 1200 s)."""
     if period is None or not isinstance(time, str):
         return np.nan
     minutes, seconds = time.split(":")
     return (int(period) - 1) * 1200 + int(minutes) * 60 + int(seconds)
 
 # 2) Événement précédent
-# Cette fonction lit tous les événements d'un match, les trie par ordre de jeu, et crée un tableau avec les informations pertinentes pour chaque événement. Elle inclut l'ID du match, l'ID de l'événement, le numéro de période, 
-# le type d'événement, l'équipe associée, les coordonnées x et y, et le temps écoulé depuis le début du match.
+# Cette fonction lit tous les événements d'un match, les trie par ordre de jeu, et crée un tableau avec les informations pertinentes pour chaque événement.
+#  Elle inclut l'ID du match, l'ID de l'événement, le numéro de période, le type d'événement, l'équipe associée, les coordonnées x et y, 
+# et le temps écoulé depuis le début du match.
 def read_game_events(game_data):
-    """Tous les événements d'un match, dans l'ordre du jeu."""
     plays = sorted(game_data.get("plays", []), key=lambda p: p.get("sortOrder", 0))
     events = []
     for order, play in enumerate(plays):
@@ -57,7 +54,6 @@ def read_game_events(game_data):
 # temps écoulé depuis le dernier événement) d'une ligne vers le bas pour obtenir les valeurs de l'événement précédent. 
 # Elle calcule également la distance entre l'événement actuel et l'événement précédent en utilisant la formule de la distance euclidienne.
 def add_previous_event_columns(events):
-    """Décale d'une ligne à l'intérieur de chaque (match, période)."""
     events = events.sort_values(["game_id", "order"])
     events[["x_event", "y_event"]] = events[["x_event", "y_event"]].apply(pd.to_numeric)
     groups = events.groupby(["game_id", "period"], sort=False)
@@ -73,7 +69,6 @@ def add_previous_event_columns(events):
 
 # Cette fonction crée un DataFrame contenant les événements précédents et l'état de l'avantage numérique pour les tirs d'une saison donnée.
 def create_previous_event_dataframe(year, data_dir):
-    """Événement précédent + avantage numérique pour les tirs d'une saison."""
     season_path = Path(data_dir) / f"{year}-{str(year + 1)[-2:]}"
     frames = []
 
@@ -97,7 +92,8 @@ def create_previous_event_dataframe(year, data_dir):
     ]]
 
 # 3) Rebond, changement d'angle, vitesse
-# Cette fonction ajoute des colonnes pour le rebond, le changement d'angle et la vitesse à un DataFrame de tirs. Elle fusionne le DataFrame de tirs avec un DataFrame d'événements précédents sur les colonnes "game_id" et "event_id".
+# Cette fonction ajoute des colonnes pour le rebond, le changement d'angle et la vitesse à un DataFrame de tirs. Elle fusionne le DataFrame de tirs avec un DataFrame 
+# d'événements précédents sur les colonnes "game_id" et "event_id".
 def add_feature_engineering_2(shots, previous):
     df = shots.drop(columns="game_seconds", errors="ignore").merge(
         previous, on=["game_id", "event_id"], how="left", validate="one_to_one"
@@ -127,9 +123,9 @@ def add_feature_engineering_2(shots, previous):
 
     return df
 
-# Cette fonction charge le tableau des caractéristiques à partir d'un cache CSV si disponible, sinon elle crée le tableau en combinant les événements précédents pour chaque saison et en ajoutant l'ingénierie des caractéristiques.
+# Cette fonction charge le tableau des caractéristiques à partir d'un cache CSV si disponible, sinon elle crée le tableau en combinant les événements 
+# précédents pour chaque saison et en ajoutant l'ingénierie des caractéristiques.
 def load_feature_table(shots, data_dir, cache_path):
-    """Fonction principale, avec un CSV en cache (à supprimer si le code change)."""
     if Path(cache_path).exists():
         previous = pd.read_csv(cache_path)
     else:
@@ -145,14 +141,8 @@ def load_feature_table(shots, data_dir, cache_path):
 # Cette classe PenaltyTracker suit le nombre de patineurs de chaque équipe en fonction des pénalités. Elle gère les pénalités actives et en attente, 
 # calcule le nombre de patineurs sur la glace pour chaque équipe, et met à jour l'état de l'avantage numérique en fonction des événements de pénalité et de but.
 class PenaltyTracker:
-    """
-    Nombre de patineurs de chaque équipe selon les pénalités (sans situationCode).
-    Mineure : finit sur un but en avantage. Double mineure : le but termine la
-    tranche en cours. Majeure : ne finit pas sur un but. Inconduite : aucun effet.
-    Minimum 3 patineurs (3e pénalité en attente). Coïncidentes : s'annulent, sauf
-    une mineure de chaque côté à 5 c. 5 (4 c. 4). Prolongation régulière : 3 c. 3.
-    """
-
+    # Cette fonction initialise le PenaltyTracker avec les identifiants des équipes à domicile et à l'extérieur. 
+    # Elle crée des dictionnaires pour suivre les pénalités actives et en attente pour chaque équipe,
     def __init__(self, home_id, away_id):
         self.teams = [home_id, away_id]
         self.active = {home_id: [], away_id: []}
@@ -163,7 +153,8 @@ class PenaltyTracker:
 
     def other(self, team):
         return self.teams[1] if team == self.teams[0] else self.teams[0]
-
+    
+    # Cette fonction calcule le nombre de patineurs sur la glace pour chaque équipe en fonction des pénalités actives.
     def skaters(self):
         home, away = self.teams
         n_home, n_away = len(self.active[home]), len(self.active[away])
@@ -172,6 +163,7 @@ class PenaltyTracker:
             return {home: 3 + max(0, min(-diff, 2)), away: 3 + max(0, min(diff, 2))}
         return {home: 5 - min(n_home, 2), away: 5 - min(n_away, 2)}
 
+    # Cette fonction met à jour l'état de l'avantage numérique en fonction du nombre de patineurs sur la glace pour chaque équipe.
     def update_power_play(self, t):
         sk = self.skaters()
         home, away = self.teams
@@ -179,11 +171,15 @@ class PenaltyTracker:
             self.pp_team, self.pp_start = None, None
         else:
             team = home if sk[home] > sk[away] else away
-            if team != self.pp_team:   # pénalités empilées : on ne remet pas à 0
+            # pénalités empilées : on ne remet pas à 0
+            if team != self.pp_team:   
                 self.pp_team, self.pp_start = team, t
-
+    # Cette fonction retire les pénalités qui ont expiré à un moment donné t. 
+    # Elle parcourt les pénalités actives pour chaque équipe et retire celles dont le temps de fin est inférieur ou égal à t. 
+    # Si une pénalité en attente existe pour l'équipe, elle est activée et ajoutée aux pénalités actives. 
+    # Après chaque expiration, l'état de l'avantage numérique est mis à jour.
     def expire(self, t):
-        """Retire les pénalités finies, dans l'ordre chronologique."""
+        # Retire les pénalités finies, dans l'ordre chronologique.
         while True:
             done = [(p["end"], tm, p) for tm in self.teams for p in self.active[tm] if p["end"] <= t]
             if not done:
@@ -194,7 +190,8 @@ class PenaltyTracker:
                 nxt = self.waiting[team].pop(0)
                 self.active[team].append({"end": end + nxt["duration"], "minor": nxt["minor"]})
             self.update_power_play(end)
-
+    # Cette fonction ajoute de nouvelles pénalités à un moment donné t. 
+    # Elle parcourt les pénalités fournies et les ajoute aux pénalités actives ou en attente pour chaque équipe en fonction de la durée et du type de pénalité.   
     def add_penalties(self, t, plays):
         new = {tm: [] for tm in self.teams}
         for play in plays:
@@ -202,7 +199,7 @@ class PenaltyTracker:
             if (d.get("eventOwnerTeamId") in new and d.get("duration") in [2, 4, 5]
                     and d.get("typeCode") not in ["PS", "MIS", "GMIS"]):
                 new[d["eventOwnerTeamId"]].append(d["duration"])
-
+        # On retire les pénalités coïncidentes de même durée, sauf si c'est un 2 c. 2 à force complète (pas de 3 c. 3 en prolongation)
         home, away = self.teams
         full_strength = not any(self.active[tm] or self.waiting[tm] for tm in self.teams)
         if not (full_strength and new[home] == [2] and new[away] == [2] and not self.overtime_3v3):
@@ -210,7 +207,7 @@ class PenaltyTracker:
                 if m in new[away]:
                     new[home].remove(m)
                     new[away].remove(m)
-
+        # On ajoute les pénalités restantes à la liste active ou en attente selon le nombre de pénalités déjà actives.
         for team in self.teams:
             for m in new[team]:
                 if len(self.active[team]) < 2:
@@ -219,6 +216,7 @@ class PenaltyTracker:
                     self.waiting[team].append({"duration": m * 60, "minor": m in [2, 4]})
         self.update_power_play(t)
 
+    # Cette fonction gère les buts et met à jour l'état de l'avantage numérique.
     def goal(self, t, team):
         if team not in self.teams:
             return
@@ -231,19 +229,19 @@ class PenaltyTracker:
         self.expire(t)
         self.update_power_play(t)
 
-
+# Cette fonction calcule l'état de l'avantage numérique au moment de chaque tir dans un match donné.
 def compute_power_play(events, game_data, game_type):
     """État de l'avantage numérique au moment de chaque tir (NaN ailleurs)."""
     home_id, away_id = game_data["homeTeam"]["id"], game_data["awayTeam"]["id"]
     tracker = PenaltyTracker(home_id, away_id)
     rows = [[np.nan] * 3 for _ in events]
-
+    # On regroupe les pénalités par temps de jeu pour les ajouter toutes en même temps.
     penalties_by_time = {}
     for e in events:
         if e["event_type"] == "penalty":
             penalties_by_time.setdefault(e["game_seconds"], []).append(e["play"])
     done_times = set()
-
+    # On parcourt tous les événements du match pour mettre à jour l'état de l'avantage numérique et enregistrer le nombre de patineurs pour chaque tir.
     for i, e in enumerate(events):
         t = e["game_seconds"]
         if pd.isna(t) or e["period_type"] == "SO":
@@ -266,9 +264,9 @@ def compute_power_play(events, game_data, game_type):
 
     return pd.DataFrame(rows, columns=["pp_elapsed", "shooter_skaters_pen", "opponent_skaters_pen"])
 
-
+# Cette fonction compare le nombre de patineurs calculé à partir des pénalités avec celui indiqué dans la colonne "strength" du tableau.
 def compare_with_situation_code(df):
-    """Compare nos patineurs (pénalités) à ceux du situationCode (colonne strength)."""
+    # Compare nos patineurs (pénalités) à ceux du situationCode (colonne strength).
     c = df.dropna(subset=["shooter_skaters_pen", "strength"]).copy()
     c["strength_pen"] = (c["shooter_skaters_pen"].astype(int).astype(str) + "v"
                          + c["opponent_skaters_pen"].astype(int).astype(str))
@@ -312,5 +310,5 @@ if __name__ == "__main__":
 
     print(compare_with_situation_code(df).head(15))
 
-    # À lancer UNE SEULE fois (retirer le #, exécuter, remettre le #) :
-    # upload_wpg_wsh(df, project="Milestone2_Question4", entity="IFT-6758B-milestone-2")
+    # À lancer une seule fois, ce qui explique le # :
+    # upload_wpg_wsh(df, project="Milestone2_Q4", entity="IFT6758-2026-B07")
