@@ -16,6 +16,11 @@ dependencies = [
     "lxml",
     "ipywidgets",
     "pandasai>=3.0.0",
+    "xgboost>=3.2.0",
+    "shap>=0.49.1",
+    "wandb>=0.31.2",
+    "scikit-learn>=1.7.2",
+    "joblib>=1.6.0",
 ]
 
 [project.optional-dependencies]

@@ -14,8 +14,8 @@ import joblib
 
 
 
-def load_data():
-    df = load_dev_set("ift6758/data")
+def load_data(data_dir="ift6758/data"):
+    df = load_dev_set(data_dir)
     df["angle_abs"] = df["angle"].abs()
     n_total = len(df)
     df = df.dropna(subset=["distance", "angle_abs"])
@@ -52,16 +52,16 @@ def save_plot(title, xlabel, ylabel, file_name):
     plt.savefig(Path("figures/milestone2") / file_name)
 
 
-def plot_cumulative(y, goal_probs):
+def plot_cumulative(y, goal_probs, prefix="q3"):
     plt.figure()
     plt.xlim(100, 0)
     for name, p in goal_probs.items():
         sorted = y.values[np.argsort(p)[::-1]]
         cum = np.cumsum(sorted) /sorted.sum() * 100
         plt.plot(np.linspace(100, 0, len(sorted)), cum, label=name)
-    save_plot("Cumulative(goals/percentile)", "Shot percentile","Cumulative percentage of goals", "q3_cumulative_goals.png")
+    save_plot("Cumulative(goals/percentile)", "Shot percentile","Cumulative percentage of goals", f"{prefix}_cumulative_goals.png")
 
-def plot_goalrate(y, goal_probs):
+def plot_goalrate(y, goal_probs, prefix="q3"):
     plt.figure()
     plt.xlim(100, 0)
     for name, p in goal_probs.items():
@@ -70,19 +70,19 @@ def plot_goalrate(y, goal_probs):
         for split in np.array_split(sorted, 20):
             rates.append(split.mean() * 100)
         plt.plot(np.arange(97.5, 0, -5), rates, label=name)
-    save_plot("Goal rate vs percentile", "Shot percentile","Goal rate", "q3_goal_rate.png")
+    save_plot("Goal rate vs percentile", "Shot percentile","Goal rate", f"{prefix}_goal_rate.png")
 
-def plot_reliability(y, goal_probs):
+def plot_reliability(y, goal_probs, prefix="q3"):
     fig, axes = plt.subplots()
     for name, p in goal_probs.items():
         CalibrationDisplay.from_predictions(y, p, n_bins=10, name=name, ax=axes)
-    save_plot("Reliability diagram","Mean predicted probability", "fraction of goals", "q3_reliability.png")
+    save_plot("Reliability diagram","Mean predicted probability", "fraction of goals", f"{prefix}_reliability.png")
 
-def plot_roc(y, goal_probs):
+def plot_roc(y, goal_probs, prefix="q3"):
     fig, ax = plt.subplots()
     for name, p in goal_probs.items():
         RocCurveDisplay.from_predictions(y, p, name=name, ax=ax)
-    save_plot("ROC curves", "False positive rate", "True positive rate", "q3_roc.png")
+    save_plot("ROC curves", "False positive rate", "True positive rate", f"{prefix}_roc.png")
 
 
 

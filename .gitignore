@@ -143,3 +143,5 @@ dmypy.json
 
 ift6758/data/processed/
 *.joblib
+
+wandb/
