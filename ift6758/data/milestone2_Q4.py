@@ -1,5 +1,5 @@
 
-# Étape 2 - Question 4 : Ingénierie des caractéristiques II
+# Milestone 2 - Question 4 : Ingénierie des caractéristiques II
 
 # On relit les JSON avec TOUS les événements (pas seulement les tirs) pour trouver le vrai 
 # événement précédent, puis on garde les tirs et les buts et on les fusionne avec le tableau 
@@ -231,7 +231,6 @@ class PenaltyTracker:
 
 # Cette fonction calcule l'état de l'avantage numérique au moment de chaque tir dans un match donné.
 def compute_power_play(events, game_data, game_type):
-    """État de l'avantage numérique au moment de chaque tir (NaN ailleurs)."""
     home_id, away_id = game_data["homeTeam"]["id"], game_data["awayTeam"]["id"]
     tracker = PenaltyTracker(home_id, away_id)
     rows = [[np.nan] * 3 for _ in events]
@@ -312,3 +311,12 @@ if __name__ == "__main__":
 
     # À lancer une seule fois, ce qui explique le # :
     # upload_wpg_wsh(df, project="Milestone2_Q4", entity="IFT6758-2026-B07")
+
+# Sources : 
+# WandB : https://docs.wandb.ai/models/ref/python/data-types/table. 
+# https://docs.wandb.ai/models/ref/python/functions/init
+# DataFrameGroupBy.shift, récupère l'évènement précédent : https://pandas.pydata.org/docs/reference/api/pandas.core.groupby.DataFrameGroupBy.shift.html
+# numpy.hypot, la distance depuis le dernier événement : https://numpy.org/doc/stable/reference/generated/numpy.hypot.html
+# Series.isin, garde les tirs et les buts : https://pandas.pydata.org/docs/reference/api/pandas.Series.isin.html
+# numpy.arctan2, numpy.degrees et numpy.sign, pour l'angle de l'événement précédent : https://numpy.org/doc/stable/reference/generated/numpy.arctan2.html, 
+# https://numpy.org/doc/stable/reference/generated/numpy.degrees.html et https://numpy.org/doc/stable/reference/generated/numpy.sign.html
