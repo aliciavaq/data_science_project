@@ -29,15 +29,14 @@ def get_game_seconds(period, time):
 #  Elle inclut l'ID du match, l'ID de l'événement, le numéro de période, le type d'événement, l'équipe associée, les coordonnées x et y, 
 # et le temps écoulé depuis le début du match.
 def read_game_events(game_data):
-    plays = sorted(game_data.get("plays", []), key=lambda p: p.get("sortOrder", 0))
     events = []
-    for order, play in enumerate(plays):
+    for play in game_data.get("plays", []):
         details = play.get("details") or {}
         period = play.get("periodDescriptor", {})
         events.append({
             "game_id": game_data["id"],
             "event_id": play.get("eventId"),
-            "order": order,
+            "sort_order": play.get("sortOrder", 0),
             "period": period.get("number"),
             "period_type": period.get("periodType"),
             "game_seconds": get_game_seconds(period.get("number"), play.get("timeInPeriod")),
@@ -47,6 +46,11 @@ def read_game_events(game_data):
             "y_event": details.get("yCoord"),
             "play": play,   # utile pour lire les pénalités (bonus)
         })
+    events.sort(key=lambda e: (
+        e["period"] or 0,
+        e["game_seconds"] if pd.notna(e["game_seconds"]) else np.inf,
+        e["sort_order"],
+    ))
     return events
 
 # Cette fonction ajoute des colonnes pour l'événement précédent à chaque événement d'un match. Elle trie les événements par ID de match et ordre, 
@@ -54,7 +58,6 @@ def read_game_events(game_data):
 # temps écoulé depuis le dernier événement) d'une ligne vers le bas pour obtenir les valeurs de l'événement précédent. 
 # Elle calcule également la distance entre l'événement actuel et l'événement précédent en utilisant la formule de la distance euclidienne.
 def add_previous_event_columns(events):
-    events = events.sort_values(["game_id", "order"])
     events[["x_event", "y_event"]] = events[["x_event", "y_event"]].apply(pd.to_numeric)
     groups = events.groupby(["game_id", "period"], sort=False)
 
@@ -299,7 +302,6 @@ if __name__ == "__main__":
     DATA_DIR = Path(__file__).resolve().parent
     shots = load_dev_set(DATA_DIR)
     df = load_feature_table(shots, DATA_DIR, DATA_DIR / "processed" / "previous_events.csv")
-
     pd.set_option("display.max_columns", 30)
     pd.set_option("display.width", 250)
     print(df[["game_id", "game_seconds", "period", "x", "y", "distance", "angle", "shot_type",
