@@ -14,6 +14,7 @@ from ift6758.data.milestone2_Q5 import load_q5_data, entity, model,figures
 
 # A small number of shots have a negative time_since_last or pp_elapsed. This is an ordering issue of the NHL data itself
 # we replace them with NaN
+#issue was later fixed in Q4 itself. We keep code just in case
 neg_to_nan = ["time_since_last", "pp_elapsed"]
 
 # Analysed the distribution of the numeric features and applied log(1 + x)

@@ -59,8 +59,10 @@ def plot_cumulative(y, goal_probs, prefix="q3"):
         sorted = y.values[np.argsort(p)[::-1]]
         cum = np.cumsum(sorted) /sorted.sum() * 100
         plt.plot(np.linspace(100, 0, len(sorted)), cum, label=name)
-    save_plot("Cumulative(goals/percentile)", "Shot percentile","Cumulative percentage of goals", f"{prefix}_cumulative_goals.png")
+    save_plot("Cumulative goals vs shot percentile", "Shot probability model percentile",
+          "Cumulative proportion of goals (%)", f"{prefix}_cumulative_goals.png")
 
+    
 def plot_goalrate(y, goal_probs, prefix="q3"):
     plt.figure()
     plt.xlim(100, 0)
@@ -70,13 +72,15 @@ def plot_goalrate(y, goal_probs, prefix="q3"):
         for split in np.array_split(sorted, 20):
             rates.append(split.mean() * 100)
         plt.plot(np.arange(97.5, 0, -5), rates, label=name)
-    save_plot("Goal rate vs percentile", "Shot percentile","Goal rate", f"{prefix}_goal_rate.png")
+    save_plot("Goal rate vs shot percentile", "Shot probability model percentile", "Goal rate (%)",
+          f"{prefix}_goal_rate.png")
+
 
 def plot_reliability(y, goal_probs, prefix="q3"):
     fig, axes = plt.subplots()
     for name, p in goal_probs.items():
         CalibrationDisplay.from_predictions(y, p, n_bins=10, name=name, ax=axes)
-    save_plot("Reliability diagram","Mean predicted probability", "fraction of goals", f"{prefix}_reliability.png")
+    save_plot("Reliability diagram","Mean predicted probability", "Fraction of goals", f"{prefix}_reliability.png")
 
 def plot_roc(y, goal_probs, prefix="q3"):
     fig, ax = plt.subplots()
