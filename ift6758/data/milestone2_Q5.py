@@ -66,15 +66,15 @@ numeric_features = [
 # Catégorielles : transformées en colonnes 0/1 (une par catégorie)
 categorical_features = ["shot_type", "last_event_type"]
 
-# Grille d'hyperparamètres : 4 profondeurs x 3 taux d'apprentissage = 12 combinaisons
+# Grille d'hyperparamètres : 5 profondeurs x 4 taux d'apprentissage = 20 combinaisons
 # - max_depth : profondeur maximale de chaque arbre (plus grand = modèle plus complexe)
 # - learning_rate : poids de chaque nouvel arbre (plus petit = apprentissage plus prudent)
 param_grid = {
-    "max_depth": [3, 5, 7, 9],
-    "learning_rate": [0.03, 0.1, 0.3],
+    "max_depth": [3, 5, 7, 9, 12],
+    "learning_rate": [0.01, 0.03, 0.1, 0.3],
 }
 n_estimators = 300   # nombre d'arbres, fixé pour toutes les combinaisons
-n_folds = 3          # 12 combinaisons x 3 plis = 36 entraînements, + 1 réentraînement final
+n_folds = 3          # 20 combinaisons x 3 plis = 60 entraînements
 
 # 5.3 : nombres de caractéristiques testés
 corr_threshold = 0.8 # stratégie 1 : |r| au-dessus duquel deux caractéristiques sont redondantes
@@ -231,7 +231,7 @@ def q5_2_tuned(train, val, features):
     run.log_artifact(artifact)
     run.link_artifact(artifact, "wandb-registry-model/q5-xgboost", aliases=["all-features-tuned"])
     run.finish()
-    # On renvoie aussi le modèle et ses hyperparamètres : 5.3 les réutilise
+    # On renvoie aussi les meilleurs hyperparamètres : 5.3 les réutilise
     return probs, search.best_params_
 
 
