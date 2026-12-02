@@ -14,7 +14,7 @@ from ift6758.data.milestone2_Q5 import load_q5_data, entity, model,figures
 
 # A small number of shots have a negative time_since_last or pp_elapsed. This is an ordering issue of the NHL data itself
 # we replace them with NaN
-#issue was later fixed in Q4 itself. We keep code just in case
+# ***issue was later fixed in Q4 itself. We keep code just in case
 neg_to_nan = ["time_since_last", "pp_elapsed"]
 
 # Analysed the distribution of the numeric features and applied log(1 + x)
@@ -64,9 +64,9 @@ def main():
     train, val, features = load_q5_data()
 
     #  cross-validation (AUC) settings , same folds by game as Q5
-    grid = {"mlp__hidden_layer_sizes": [(32,),(32,8),(64, 32)],
-        "mlp__alpha": [1e-4, 1e-3],
-        "mlp__max_iter": [10, 30, 60],
+    grid = {"mlp__hidden_layer_sizes": [(16,),(32,),(16, 8)(32,8),(64, 32)],
+        "mlp__alpha": [1e-3, 1e-2,],
+        "mlp__max_iter": [10, 30, 60,120],
     }
 
     run = wandb.init(entity=entity, project="milestone2_Question6", name="q6-mlp",
@@ -122,7 +122,7 @@ def main():
     print("Wandb run:", run.url)
     run.finish()
 
-    plt.figure(figsize=(8, 6))
+    plt.figure(figsize=(8, 12))
     plt.plot(results["train"], results["label"], "o", label="Training")
     plt.plot(results["cv"], results["label"], "o", label="Cross-validation")
 
@@ -143,4 +143,7 @@ def main():
 
 
 if __name__ == "__main__":
+    # Run main() from the real module name. joblib saves
+    
+    from ift6758.data.milestone2_Q6_neural_network import main
     main()
