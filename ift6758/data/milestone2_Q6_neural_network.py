@@ -64,7 +64,7 @@ def main():
     train, val, features = load_q5_data()
 
     #  cross-validation (AUC) settings , same folds by game as Q5
-    grid = {"mlp__hidden_layer_sizes": [(16,),(32,),(16, 8)(32,8),(64, 32)],
+    grid = {"mlp__hidden_layer_sizes": [(16,),(32,),(16, 8),(32,8),(64, 32)],
         "mlp__alpha": [1e-3, 1e-2,],
         "mlp__max_iter": [10, 30, 60,120],
     }
