@@ -13,7 +13,7 @@ class ServingClient:
         logger.info(f"Initializing client; base URL: {self.base_url}")
 
         if features is None:
-            features = ["distance"]
+            features = ["distance","angle_abs"]
         self.features = features
 
         # any other potential initialization
@@ -27,13 +27,21 @@ class ServingClient:
         Args:
             X (Dataframe): Input dataframe to submit to the prediction service.
         """
+        payload = X[self.features].to_json()
+        response = requests.post(f"{self.base_url}/predict", json=json.loads(payload))
 
-        raise NotImplementedError("TODO: implement this function")
+        if response.status_code != 200:
+            logger.error(f"/predict failed ({response.status_code}): {response.text}")
+            raise RuntimeError(response.text)
+
+        return pd.DataFrame(
+            {"goal_prob": response.json()["predictions"]},
+            index=X.index)
 
     def logs(self) -> dict:
         """Get server logs"""
+        return requests.get(f"{self.base_url}/logs").json()
 
-        raise NotImplementedError("TODO: implement this function")
 
     def download_registry_model(self, workspace: str, model: str, version: str) -> dict:
         """
@@ -50,5 +58,6 @@ class ServingClient:
             model (str): The model in the Wandb registry to download
             version (str): The model version to download
         """
-
-        raise NotImplementedError("TODO: implement this function")
+        response = requests.post(f"{self.base_url}/download_registry_model",json={"workspace": workspace, "model": model, "version": version}).json()
+        logger.info(f"download_registry_model:{response}")
+        return response

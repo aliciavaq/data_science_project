@@ -100,7 +100,7 @@ def download_registry_model():
         {
             workspace: (required),
             model: (required),
-            alias: (required),
+            version: (required),
         }
     
     """
@@ -110,12 +110,12 @@ def download_registry_model():
     app.logger.info(json)
     workspace = json.get("workspace")
     model_name = json.get("model")
-    alias = json.get("alias")
+    version = json.get("version")
 
-    if not workspace or not model_name or not alias:
-        app.logger.error("One of workspace, model and alias flieds missing")
-        return jsonify({"ERROR": "Workspace, model and alias are required"}), 404
-    name = f"{json['model']}:{json['alias']}"
+    if not workspace or not model_name or not version:
+        app.logger.error("One of workspace, model and version flieds missing")
+        return jsonify({"ERROR": "Workspace, model and version are required"}), 404
+    name = f"{json['model']}:{json['version']}"
 
     try:
         new_model = load_model(f"{REGISTRY}/{name}",MODEL_DIR / name.replace(":", "_"),workspace)
