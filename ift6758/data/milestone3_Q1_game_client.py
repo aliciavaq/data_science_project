@@ -39,28 +39,22 @@ class GameClient:
         self.timeout=timeout
         self.games={}
 
-    def get_game(self, game_id): 
-        game_id = str(game_id)
-        if game_id not in self.games:
-            if game_id not in self.games:
-                try:
-                    response = requests.get(
-                                f"https://api-web.nhle.com/v1/meta/game/{game_id}",
-                                timeout=self.timeout)
-                    
-                    self.games[game_id] = Game(game_id)
-                    return self.games[game_id]
-                except (requests.exceptions, ValueError) as e:
-                    logger.warning(f"Could not retrieve game {game_id}: {e}")
-                    return None
+    def get_game(self, game_id):
+            game_id = str(game_id)
+            if game_id in self.games:
+                return self.games[game_id]
+            try:
+                response = requests.get(
+                    f"https://api-web.nhle.com/v1/meta/game/{game_id}",
+                    timeout=self.timeout)
+                response.raise_for_status()
+            except requests.exceptions.RequestException as e:
+                logger.warning(f"Could not retrieve game {game_id}: {e}")
+                return None
 
-                
+            self.games[game_id] = Game(game_id)
+            return self.games[game_id]
 
-        response.raise_for_status()
-
-        self.games[game_id] = Game(game_id)
-        return self.games[game_id]
-    
     def fetch_plays(self,game_id):
         response = requests.get(f"https://api-web.nhle.com/v1/gamecenter/{game_id}/play-by-play",
                                 timeout=self.timeout)      
