@@ -34,9 +34,7 @@ class ServingClient:
             logger.error(f"/predict failed ({response.status_code}): {response.text}")
             raise RuntimeError(response.text)
 
-        return pd.DataFrame(
-            {"goal_prob": response.json()["predictions"]},
-            index=X.index)
+        return pd.DataFrame({"goal_prob": response.json()["predictions"]},index=X.index)
 
     def logs(self) -> dict:
         """Get server logs"""
@@ -58,6 +56,6 @@ class ServingClient:
             model (str): The model in the Wandb registry to download
             version (str): The model version to download
         """
-        response = requests.post(f"{self.base_url}/download_registry_model",json={"workspace": workspace, "model": model, "version": version}).json()
+        response =requests.post(f"{self.base_url}/download_registry_model",json={"workspace": workspace, "model": model, "version": version}).json()
         logger.info(f"download_registry_model:{response}")
         return response

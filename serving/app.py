@@ -39,10 +39,10 @@ def load_model(registry_path, local_path, workspace=None):
     local_path.mkdir(parents=True, exist_ok=True)
     files = list(local_path.glob("*.joblib"))
 
-    if files:
-        app.logger.info(f"Joblib from {registry_path} already exists in {local_path}")
+    if files :
+        app.logger.info(f"Joblib file from {registry_path} already exists in {local_path}")
     else:
-        app.logger.info(f"Downloading joblib from {registry_path}  into {local_path}")
+        app.logger.info(f"joblib file download from {registry_path}  into {local_path}")
         api = wandb.Api(overrides={"entity": workspace or DEFAULT_WORKSPACE})
         artifact =api.artifact(registry_path, type="model")
         artifact.download(root=str(local_path))
@@ -50,16 +50,20 @@ def load_model(registry_path, local_path, workspace=None):
         if not files:
             raise FileNotFoundError(f"No joblib file found in {local_path}")
 
+    if len(files) != 1:
+        raise ValueError(f"ERROR: ONly one joblib file can exist in  {local_path}.Found {len(files)}")
     
     model = joblib.load(files[0])
-    app.logger.info(f"Loaded {files[0]} (features: {list(model.feature_names_in_)})")
+    if not hasattr(model, "feature_names_in_"):
+        raise ValueError("Model does must contation distance and absolute length features")
+    app.logger.info(f"Loaded {files[0]} (features:{list(model.feature_names_in_)})")
     return model
 
 try:
-    #Note: ":" character not allowed in windows file name
+    #Note: ":" character not allowed in windows file name when saving
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
-    loaded_model = load_model(f"{REGISTRY}/{DEFAULT_MODEL}",MODEL_DIR / DEFAULT_MODEL.replace(":", "_"),
-                          DEFAULT_WORKSPACE)
+    path = MODEL_DIR /DEFAULT_MODEL.replace(":", "_")
+    loaded_model = load_model(f"{REGISTRY}/{DEFAULT_MODEL}",path,DEFAULT_WORKSPACE)
     loaded_model_name = DEFAULT_MODEL
     app.logger.info(f"Loaded default model: {DEFAULT_MODEL}")
 except Exception:
@@ -114,14 +118,14 @@ def download_registry_model():
 
     if not workspace or not model_name or not version:
         app.logger.error("One of workspace, model and version flieds missing")
-        return jsonify({"ERROR": "Workspace, model and version are required"}), 404
+        return jsonify({"ERROR": "Workspace, model and version are all required fields"}), 404
     name = f"{json['model']}:{json['version']}"
 
     try:
         new_model = load_model(f"{REGISTRY}/{name}",MODEL_DIR / name.replace(":", "_"),workspace)
     except Exception:
         app.logger.exception(f"Failed to load {name}. Current model: {loaded_model_name}")
-        return jsonify({"loaded": False, "current_model": loaded_model_name}), 404
+        return jsonify({"loaded": False,"current_model": loaded_model_name}), 404
 
 
     app.logger.info(f"Model changed from {loaded_model_name} to {name}")
@@ -163,6 +167,6 @@ def predict():
     shots_df = shots_df[list(loaded_model.feature_names_in_)]
 
     p =loaded_model.predict_proba(shots_df)[:,1]
-    app.logger.info(f" {len(shots_df)} new shot predictions with {loaded_model_name}")
-    response = jsonify({"model":loaded_model_name, "predictions":p.tolist()})
+    app.logger.info(f" {len(shots_df)} new shot predictions using {loaded_model_name}")
+    response = jsonify({"model":loaded_model_name,"predictions":p.tolist()})
     return response, 200
