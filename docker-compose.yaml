@@ -1,0 +1,34 @@
+# Milestone 3 - Question 4
+# docker-compose.yaml
+#   export WANDB_API_KEY=...  then  docker compose up --build
+
+services:
+  streamlit:
+    build:
+      context: ./
+      dockerfile: ./Dockerfile
+    image: ift6758/streamlit:latest
+    ports:
+      - "8501:8501"
+    environment:
+      STREAMLIT_PORT: 8501
+      STREAMLIT_IP: 0.0.0.0
+      # Service name "serving" is resolved automatically by docker compose;
+      # use the container port (5000), not the host port
+      SERVING_IP: serving
+      SERVING_PORT: 5000
+    depends_on:
+      - serving
+
+  serving:
+    build:
+      context: ./
+      dockerfile: ./Dockerfile.serving
+    image: ift6758/serving:latest
+    ports:
+      # Host port 5001 
+      - "5001:5000"
+    environment:
+      SERVING_PORT: 5000
+      # Read from the local machine, never hardcoded or baked into the image
+      WANDB_API_KEY: ${WANDB_API_KEY}
