@@ -145,3 +145,6 @@ ift6758/data/processed/
 *.joblib
 
 wandb/
+models/
+serving/models/
+flask.log

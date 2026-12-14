@@ -2,10 +2,12 @@
 If you are in the same directory as this file (app.py), you can run run the app using gunicorn:
     
     $ gunicorn --bind 0.0.0.0:<PORT> app:app
+    $ waitress-serve --listen=0.0.0.0:<PORT> app:app (windows)
 
 gunicorn can be installed via:
 
     $ uv add gunicorn
+    $ uv add flask waitress (windows)
 
 """
 import os
