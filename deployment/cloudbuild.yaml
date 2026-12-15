@@ -4,7 +4,7 @@
 # Submitted by deployment/submit_build.sh
 
 steps:
-  # --- Streamlit app (Dockerfile) ---
+  # Streamlit app (Dockerfile) 
   - name: "gcr.io/cloud-builders/docker"
     id: build-streamlit
     args:
@@ -29,7 +29,7 @@ steps:
       - push
       - ${_IMAGE_URI}:latest
 
-  # --- Serving app (Dockerfile.serving), IFT6758 only ---
+  # Serving app (Dockerfile.serving)
   - name: "gcr.io/cloud-builders/docker"
     id: build-serving
     args:
