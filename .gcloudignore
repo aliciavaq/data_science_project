@@ -1,0 +1,30 @@
+# Milestone 3 - Question 5
+# Files NOT uploaded to Cloud Build by `gcloud builds submit` (same idea as .dockerignore).
+# Without this file, gcloud would upload the whole repo, including 2+ GB of data.
+.gcloudignore
+.git/
+.gitignore
+.venv/
+**/__pycache__/
+**/*.pyc
+**/.ipynb_checkpoints/
+notebooks/
+figures/
+data/
+**/wandb/
+**/artifacts/
+**/models/
+**/*.pkl
+**/*.joblib
+**/*.csv
+**/*.log
+.env
+**/.DS_Store
+
+# Secret file for the Wandb key (never uploaded)
+wandb_key.txt
+
+# Raw data: excluded, but keep the Python code of the data subpackage
+**/*.zip
+ift6758/data/**
+!ift6758/data/**/*.py
