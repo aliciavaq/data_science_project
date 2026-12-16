@@ -108,7 +108,7 @@ def download_registry_model():
         {
             workspace: (required),
             model: (required),
-            version: (required),
+            version: (required) version index (ex: "v0") or alias (ex:"distance"),
         }
     
     """
