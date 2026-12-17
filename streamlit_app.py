@@ -16,6 +16,7 @@ Sources :
 - st.dataframe : https://docs.streamlit.io/develop/api-reference/data/st.dataframe
 - st.success / st.error : https://docs.streamlit.io/develop/api-reference/status/st.success
   https://docs.streamlit.io/develop/api-reference/status/st.error
+- dict.clear : https://docs.python.org/fr/3/library/stdtypes.html#dict.clear
 - st.subheader / st.text : https://docs.streamlit.io/develop/api-reference/text/st.subheader
   https://docs.streamlit.io/develop/api-reference/text/st.text
 """
@@ -52,6 +53,9 @@ with st.sidebar:
     if st.button("Get model"):
         response = serving_client.download_registry_model(workspace, model, version)
         if response.get("loaded"):
+            # Nouveau modèle : on oublie les matchs déjà suivis pour que le prochain
+            # « Ping game » recalcule tous les tirs avec ce modèle
+            game_client.games.clear()
             st.success(f"Modèle chargé : {response['current_model']}")
         else:
             st.error(f"Échec du téléchargement. Modèle actuel : {response.get('current_model')}")
