@@ -58,6 +58,9 @@ st.title("Hockey Visualization App")
 #    - v2 or kmeans (not loading properly)
 #    - v3 or decision-tree
 #    - v4 or mlp or latest (not loading properly)
+#
+# Only the q3-logistic-regression models are used for the predictions shown in the app
+# since they only need the distance and angle_abs features.
 
 # Barre latérale : choix du modèle à télécharger du registre Wandb
 with st.sidebar:
