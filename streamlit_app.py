@@ -44,6 +44,21 @@ serving_client = st.session_state.serving_client
 
 st.title("Hockey Visualization App")
 
+# For TAs : 
+# Models available in the Wandb registry (workspace IFT6758-2026-B07).
+# In the Model textbox, enter q3-logistic-regression, q5-xgboost or q6-models.
+# In the Version textbox, enter the version number or its alias:
+# - for q3-logistic-regression :
+#    - v0 or distance
+#    - v1 or angle
+#    - v2 or distance_angle or latest
+# - for q5-xgboost :
+#    - v0 or all-features-tuned or latest
+# - for q6-models :
+#    - v2 or kmeans (not loading properly)
+#    - v3 or decision-tree
+#    - v4 or mlp or latest (not loading properly)
+
 # Barre latérale : choix du modèle à télécharger du registre Wandb
 with st.sidebar:
     workspace = st.text_input("Workspace", value="IFT6758-2026-B07")
