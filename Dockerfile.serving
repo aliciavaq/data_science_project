@@ -1,0 +1,34 @@
+# Milestone 3 - Question 4
+# Flask prediction service container (IFT6758, parts 2B + 4)
+#   docker build -t ift6758/serving:latest -f Dockerfile.serving .
+
+FROM python:3.11-slim
+
+# uv, to install dependencies from pyproject.toml and uv.lock
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+
+WORKDIR /code
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy
+
+# 1) Dependencies only (layer stays cached as long as pyproject.toml/uv.lock don't change)
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --no-install-project --no-dev
+
+# 2) Project code (models and data are excluded by .dockerignore)
+COPY . .
+RUN uv sync --locked --no-dev
+
+# Use the virtual environment created by uv
+ENV PATH="/code/.venv/bin:$PATH"
+
+# WANDB_API_KEY is NOT set here: it is passed at runtime (docker run -e / docker-compose)
+ENV SERVING_PORT=5000
+
+EXPOSE 5000
+
+# Use only 1 worker: each worker is a separate process with its own copy of the model.
+# With several workers, switching models would only affect one of them,
+# and predictions could come from different models.
+CMD gunicorn --workers 1 --timeout 120 --chdir serving --bind 0.0.0.0:${SERVING_PORT} app:app

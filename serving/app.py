@@ -37,6 +37,7 @@ logging.basicConfig(filename=LOG_FILE, level=logging.INFO)
 
 
 def load_model(registry_path, local_path, workspace=None):
+    # If model exists, load from the local cache. If not, download from the wandb registry
     local_path = Path(local_path)
     local_path.mkdir(parents=True, exist_ok=True)
     files = list(local_path.glob("*.joblib"))
@@ -52,15 +53,16 @@ def load_model(registry_path, local_path, workspace=None):
         if not files:
             raise FileNotFoundError(f"No joblib file found in {local_path}")
 
+   # each folder contains only one model
     if len(files) != 1:
         raise ValueError(f"ERROR: ONly one joblib file can exist in  {local_path}.Found {len(files)}")
     
     model = joblib.load(files[0])
     if not hasattr(model, "feature_names_in_"):
-        raise ValueError("Model does must contation distance and absolute length features")
+        raise ValueError("Model  must contain distance and absolute length features")
     app.logger.info(f"Loaded {files[0]} (features:{list(model.feature_names_in_)})")
     return model
-
+# Load the default model at runtime
 try:
     #Note: ":" character not allowed in windows file name when saving
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
@@ -106,7 +108,7 @@ def download_registry_model():
         {
             workspace: (required),
             model: (required),
-            version: (required),
+            version: (required) version index (ex: "v0") or alias (ex:"distance"),
         }
     
     """
@@ -142,7 +144,8 @@ def predict():
     """
     Handles POST requests made to http://IP_ADDRESS:PORT/predict
 
-    Returns predictions
+    Takes the shots dataframe as JSON imput and returns the goal probability of each shot
+
 
     """
 
@@ -166,6 +169,7 @@ def predict():
         response = jsonify({"ERROR": f"missing columns {missing}"})
         return response, 404
 
+    #same order as in training
     shots_df = shots_df[list(loaded_model.feature_names_in_)]
 
     p =loaded_model.predict_proba(shots_df)[:,1]

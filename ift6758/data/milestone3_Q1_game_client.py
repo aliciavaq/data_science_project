@@ -1,3 +1,10 @@
+
+"""
+Milestone 3 task 1: live game client.
+
+Downloads the play-by-play of live/historical NHL games and only adds new events not already porcessed before
+"""
+
 import logging
 from dataclasses import  field
 import numpy as np
@@ -13,7 +20,10 @@ SHOT_TYPES = {"shot-on-goal", "goal"}
 GAME_STATES={"OFF","LIVE","FUT"}
 
 class Game:
-
+    """
+    stores current state and shot data for one game 
+    
+    """
     def __init__(self, game_id):
         self.game_id = str(game_id)
         self.game_state = ""             
@@ -21,13 +31,17 @@ class Game:
         self.game_info = {}             
         self.shots = pd.DataFrame()     
 
+
     def reset(self):
+        # Clears the stored data 
+
         self.game_state = ""
         self.processed = set()
         self.game_info = {}
         self.shots =pd.DataFrame()
 
     def expected_goals(self):
+        # adds the predicted goal probabilities for both teams
         if "goal_prob" not in self.shots:
             return {}
         team_xg = self.shots.groupby("team")["goal_prob"].sum()
@@ -35,6 +49,7 @@ class Game:
         
 
 class GameClient:
+    #keeps tracks of multiple Game objects
     def __init__(self,timeout=10):
         self.timeout=timeout
         self.games={}
@@ -43,6 +58,7 @@ class GameClient:
             game_id = str(game_id)
             if game_id in self.games:
                 return self.games[game_id]
+            # Check first if game exists 
             try:
                 response = requests.get(
                     f"https://api-web.nhle.com/v1/meta/game/{game_id}",
@@ -56,14 +72,18 @@ class GameClient:
             return self.games[game_id]
 
     def fetch_plays(self,game_id):
+        # Get the latest play-by-play data using NHL API.
         response = requests.get(f"https://api-web.nhle.com/v1/gamecenter/{game_id}/play-by-play",
                                 timeout=self.timeout)      
         response.raise_for_status()
         return response.json()
     
     def ping_game(self, game_id, prediction_model=None):
-     
+
+        # Processes previously unseen events.New shot data is added to current game
+        
         game = self.get_game(game_id)
+        # Finished game object is static. No need to ping again
         if game.game_state == "OFF":
             logger.info(f"No new shots.Game {game.game_id} has already ended and been processed")
             return pd.DataFrame()
@@ -72,6 +92,7 @@ class GameClient:
         game.game_state = game_data.get("gameState","")
         game.game_info = self.update_game(game_data)
 
+        # exclude already processed events.
         new_plays = []
         for p in game_data.get("plays",[]):
             event_id = p.get("eventId")
@@ -93,7 +114,7 @@ class GameClient:
                 shot = self._shot_row(play,game.game_id, game_data["homeTeam"],game_data["awayTeam"])
                 rows.append(shot)
         new_shots = pd.DataFrame(rows)
-        if len(new_shots) >= 1:
+        if len(new_shots) >0:
             new_shots = add_shot_geometry(fill_missing_attacked_net(new_shots) )          
             new_shots["angle_abs"] = new_shots["angle"].abs()
             new_shots["is_empty_net"] = new_shots["is_empty_net"].fillna(0).astype(int)  
@@ -111,7 +132,7 @@ class GameClient:
         return new_shots
 
     @staticmethod
-    # exact same code as milestone 2 for shot data columns
+    #  same as milestone 2 code for shot data columns
     def _shot_row(play, game_id, home_team, away_team):
 
         home_team_id = home_team.get("id")
@@ -150,6 +171,7 @@ class GameClient:
 
     @staticmethod
     def update_game(game_data):
+        # Gets current score and game clock.
         home = game_data.get("homeTeam", {})
         away = game_data.get("awayTeam", {})
         return {
@@ -178,8 +200,7 @@ if __name__ == "__main__":
     print(game.expected_goals())
     print(game.shots.head())
  """
-    #check for live game TBD
-    #game_id=2026
+
 
         
 

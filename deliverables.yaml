@@ -1,0 +1,4 @@
+services:
+  app:
+    build_id: 9644f3e3-22ab-4f7e-b627-41d5ff6ed8ba
+    service_url: https://nhl-streamlit-app-432094662025.us-central1.run.app/

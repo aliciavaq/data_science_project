@@ -1,0 +1,61 @@
+# Milestone 3 - Question 5
+# Cloud Build config: builds both images (Streamlit + serving) and pushes them
+# to the Artifact Registry, each tagged with ${BUILD_ID} and `latest`.
+# Submitted by deployment/submit_build.sh
+
+steps:
+  # Streamlit app (Dockerfile) 
+  - name: "gcr.io/cloud-builders/docker"
+    id: build-streamlit
+    args:
+      - build
+      - --tag
+      - ${_IMAGE_URI}:${BUILD_ID}
+      - --tag
+      - ${_IMAGE_URI}:latest
+      - -f
+      - Dockerfile
+      - .
+
+  - name: "gcr.io/cloud-builders/docker"
+    id: push-streamlit-build-id
+    args:
+      - push
+      - ${_IMAGE_URI}:${BUILD_ID}
+
+  - name: "gcr.io/cloud-builders/docker"
+    id: push-streamlit-latest
+    args:
+      - push
+      - ${_IMAGE_URI}:latest
+
+  # Serving app (Dockerfile.serving)
+  - name: "gcr.io/cloud-builders/docker"
+    id: build-serving
+    args:
+      - build
+      - --tag
+      - ${_SERVING_IMAGE_URI}:${BUILD_ID}
+      - --tag
+      - ${_SERVING_IMAGE_URI}:latest
+      - -f
+      - Dockerfile.serving
+      - .
+
+  - name: "gcr.io/cloud-builders/docker"
+    id: push-serving-build-id
+    args:
+      - push
+      - ${_SERVING_IMAGE_URI}:${BUILD_ID}
+
+  - name: "gcr.io/cloud-builders/docker"
+    id: push-serving-latest
+    args:
+      - push
+      - ${_SERVING_IMAGE_URI}:latest
+
+substitutions:
+    _IMAGE_URI: required
+    _SERVING_IMAGE_URI: required
+options:
+    substitutionOption: 'ALLOW_LOOSE'
